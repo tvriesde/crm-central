@@ -26,7 +26,8 @@
   });
   let state = blankState();
   let route = 'dashboard';
-  let storageReadError = '';
+  // Set when stored data could not be loaded; raw is null if it could not even be read.
+  let loadFailure = null;
   let reportFilter = { from: '', to: '' };
   let listFilter = { contacts: {}, companies: {} };
   let pipelineFilter = { query: '', type: 'all', sort: 'title' };
@@ -135,8 +136,9 @@
     } catch { return false; }
   }
   function loadState() {
+    let raw = null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      raw = localStorage.getItem(STORAGE_KEY);
       if (raw !== null) {
         const stored = JSON.parse(raw);
         // Data saved before the flag existed must stay loadable.
@@ -144,11 +146,20 @@
         state = validateState(stored);
       }
     } catch (error) {
-      storageReadError = `Could not load CRM data from browser storage. No changes will be reported as saved until storage is available. ${error instanceof Error ? error.message : ''}`.trim();
-      showStorageError(storageReadError);
+      const recovery = raw === null
+        ? 'Allow browser storage for this site, then reload.'
+        : 'In Settings, export the stored data for safekeeping, then import a valid backup to replace it.';
+      const message = `Could not load CRM data from browser storage. Saving is blocked so the stored data is not overwritten. ${recovery} ${error instanceof Error ? error.message : ''}`.trim();
+      loadFailure = { raw, message };
+      showStorageError(message);
     }
   }
   function commit(candidate, successMessage, rerender = true) {
+    if (loadFailure) {
+      showStorageError(loadFailure.message);
+      setStatus('Save failed. Your changes were not saved.');
+      return false;
+    }
     try {
       validateState(candidate);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(candidate));
@@ -159,7 +170,6 @@
       return false;
     }
     state = candidate;
-    storageReadError = '';
     hideStorageError();
     if (successMessage) setStatus(successMessage);
     if (rerender) render();
@@ -773,11 +783,16 @@
     update((s) => { s.stages = s.stages.filter((x) => x.id !== id); for (const o of s.opportunities) if (o.stageId === id) o.stageId = reassignment; s.stages.sort((a, b) => a.order - b.order).forEach((x, i) => { x.order = i; }); }, 'Pipeline stage removed.');
   }
   function exportBackup() {
+    if (loadFailure && loadFailure.raw === null) {
+      showStorageError(loadFailure.message);
+      setStatus('Backup export failed. Stored data cannot be read.');
+      return;
+    }
     try {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const blob = new Blob([loadFailure ? loadFailure.raw : JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const anchor = node('a', 'Download backup'); anchor.href = url; anchor.download = `crm-central-backup-${today()}.json`; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus('Backup exported.');
+      const anchor = node('a', 'Download backup'); anchor.href = url; anchor.download = `crm-central-${loadFailure ? 'unreadable-data' : 'backup'}-${today()}.json`; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(loadFailure ? 'Stored data exported as-is. It may need repair before it can be imported.' : 'Backup exported.');
     } catch (error) {
       showStorageError(`Could not export backup. ${error instanceof Error ? error.message : ''}`);
       setStatus('Backup export failed.');
@@ -785,12 +800,33 @@
   }
   async function importBackup(input) {
     const file = input.files?.[0]; if (!file) return;
+    if (loadFailure && loadFailure.raw === null) {
+      showStorageError(loadFailure.message);
+      setStatus('Backup not restored. Existing data cannot be read, so it was not replaced.');
+      input.value = '';
+      return;
+    }
     let candidate;
-    try { candidate = validateState(JSON.parse(await file.text())); }
+    let legacy = [];
+    try {
+      const parsed = JSON.parse(await file.text());
+      // Earlier version-1 exports kept deletion-unlinked activities without the unlinkedByDeletion flag.
+      if (Array.isArray(parsed?.activities)) legacy = parsed.activities.filter((a) => a && a.unlinkedByDeletion === undefined && a.contactId === '' && a.companyId === '' && a.opportunityId === '');
+      for (const a of legacy) a.unlinkedByDeletion = true;
+      candidate = validateState(parsed);
+    }
     catch (error) { showStorageError(`Backup not restored. The file is invalid, unsupported or unreadable; existing data was not replaced. ${error instanceof Error ? error.message : ''}`); setStatus('Backup validation failed. Existing data was not replaced.'); input.value = ''; return; }
+    if (legacy.length && !confirm(`Warning: ${legacy.length} ${legacy.length === 1 ? 'activity in this file is' : 'activities in this file are'} not linked to any contact, company or pipeline record. Earlier versions of CRM Central exported this after a linked record was deleted, but a damaged or edited file looks the same. Choose OK only if you trust this file, to keep ${legacy.length === 1 ? 'it' : 'them'} as Unlinked. Cancel rejects the import.`)) {
+      showStorageError('Backup not restored. An activity must link to a contact, company or pipeline record. Existing data was not replaced.');
+      setStatus('Backup import canceled. Existing data was not replaced.');
+      input.value = '';
+      return;
+    }
     if (!confirm('Importing replaces all CRM data in this browser, including archived records and settings. Export a backup first if you may need the current data. Replace all current CRM data with this backup?')) { setStatus('Backup import canceled. Existing data was not replaced.'); input.value = ''; return; }
-    const success = commit(candidate, 'Backup restored.');
-    if (success) location.hash = '#dashboard';
+    const blocked = loadFailure;
+    loadFailure = null;
+    if (commit(candidate, 'Backup restored.')) location.hash = '#dashboard';
+    else loadFailure = blocked;
     input.value = '';
   }
 
@@ -841,7 +877,7 @@
       else item.removeAttribute('aria-current');
     });
     content.replaceChildren();
-    if (storageReadError) showStorageError(storageReadError);
+    if (loadFailure) showStorageError(loadFailure.message);
     const [kind, id] = route.split(':');
     switch (kind) {
       case 'dashboard': renderDashboard(); break;
