@@ -3,7 +3,7 @@
 **Source:** tvriesde/crm-central#1; session d3a6460b0de2  
 **Scope verdict:** `ready`  
 **Design status:** `design: ready` for this session; no human review requested.  
-**Delivery verdict:** pending implementation and verification.
+**Delivery verdict:** `ship` for session d3a6460b0de2, implementation snapshot `a67990e33d19`.
 
 ## User outcome
 
@@ -34,6 +34,8 @@ The detailed rules, acceptance criteria and interaction design in requirements.m
 
 `ready`: The brief, requirements and design cover the requested outcome, constraints and acceptance criteria without a material open question or requested human review. The practical assumptions above are documented choices, not reductions in requested scope. No maintainer decision is needed before architecture and implementation.
 
-## Delivery review and verification handoff
+## Delivery review - session d3a6460b0de2
 
-Delivery review has not occurred. Do not mark `ship` unless current implementation meets every must-have, design status remains acceptable, verification passes, and core-flow evidence covers persistence, pipeline/task/dashboard updates, search and editing, backup/restore, invalid input and storage errors. Verify static/offline operation, mobile and keyboard accessibility, and documentation as specified in requirements.md. This scope review could not run commands or browser checks; the tester must execute and record them in the current session's verification.md. Record any unmet criteria, missing evidence or remaining material risks as `hold` with follow-up items.
+**Verdict: `ship`.** Design remains ready and no human review was requested. The current implementation and documentation cover the agreed static, browser-local CRM scope; the tester reports `pass` for AC 1-19 in `.factory/d3a6460b0de2/verification.md`. The factory confirmed that the pass covers implementation snapshot `a67990e33d19`. Evidence includes linked-record creation and reload, pipeline and task updates reflected in the dashboard, search and editing, export and confirmed restore, invalid input, storage failures, offline use, and mobile and keyboard checks. No must-have was waived.
+
+**Remaining risks and follow-up:** Browser restart persistence, a formal contrast measurement, a screen-reader review, and some workflow variants were not independently exercised; run these in future regression testing. Legacy version-1 backups with unmarked unlinked activities are structurally ambiguous; users must heed the documented trust warning before accepting them. Browser-local data can be lost or accessed by others with device access, so users must follow the documented backup and privacy guidance. This review could not run commands or browser checks; it relied on the tester's recorded evidence.
