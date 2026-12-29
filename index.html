@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A private, browser-local CRM for small businesses.">
+  <title>CRM Central</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="topbar">
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <a class="brand" href="#dashboard" aria-label="CRM Central dashboard">CRM <span>Central</span></a>
+    <p class="topbar-note">Private to this browser</p>
+  </header>
+  <div class="layout">
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+      <a href="#dashboard" data-view="dashboard">Dashboard</a>
+      <a href="#contacts" data-view="contacts">Contacts</a>
+      <a href="#companies" data-view="companies">Companies</a>
+      <a href="#pipeline" data-view="pipeline">Pipeline</a>
+      <a href="#work" data-view="work">Tasks &amp; activity</a>
+      <a href="#reports" data-view="reports">Reports</a>
+      <a href="#settings" data-view="settings">Settings</a>
+      <div class="nav-notice"><strong>Local data</strong><p>Saved on this device only. Export backups regularly.</p></div>
+    </nav>
+    <main id="main" tabindex="-1">
+      <div id="storage-alert" class="notice error" role="alert" hidden></div>
+      <div id="status" class="notice status-message" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+      <div id="app-content"></div>
+    </main>
+  </div>
+  <footer class="site-footer">CRM data stays in this browser on this device. It is not synchronized or protected for sensitive information. <a href="#settings">Learn more</a>.</footer>
+</body>
+</html>
