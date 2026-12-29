@@ -120,8 +120,13 @@
     }
     for (const a of activities) {
       if (!a || !['call', 'meeting', 'email', 'note'].includes(a.type) || !checkString(a, 'content') || !a.content.trim() || !dateValid(a.date) || !a.date || !(a.contactId === '' || contactIds.has(a.contactId)) || !(a.companyId === '' || companyIds.has(a.companyId)) || !(a.opportunityId === '' || opportunityIds.has(a.opportunityId))) fail('An activity has invalid fields or references.');
+      if (!hasLink(a) && a.unlinkedByDeletion !== true) fail('An activity must link to a contact, company or pipeline record.');
     }
     return candidate;
+  }
+  // Activities may only be linkless when a deletion removed their last link; this flag records that.
+  function markUnlinked(activities) {
+    for (const a of activities) if (a && !hasLink(a)) a.unlinkedByDeletion = true;
   }
   function validWebsite(value) {
     try {
@@ -132,7 +137,12 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw !== null) state = validateState(JSON.parse(raw));
+      if (raw !== null) {
+        const stored = JSON.parse(raw);
+        // Data saved before the flag existed must stay loadable.
+        if (Array.isArray(stored?.activities)) markUnlinked(stored.activities);
+        state = validateState(stored);
+      }
     } catch (error) {
       storageReadError = `Could not load CRM data from browser storage. No changes will be reported as saved until storage is available. ${error instanceof Error ? error.message : ''}`.trim();
       showStorageError(storageReadError);
@@ -199,7 +209,14 @@
     const parts = [];
     if (record.contactId) parts.push(contactName(record.contactId));
     if (record.companyId) parts.push(companyName(record.companyId));
-    return parts.join(' · ') || 'Unlinked — edit to associate a contact or company';
+    if (record.opportunityId) parts.push(opportunityTitle(record.opportunityId));
+    // Activities cannot be edited, so only other records get the relinking hint.
+    return parts.join(' · ') || (record.content === undefined ? 'Unlinked — edit to associate a contact or company' : 'Unlinked');
+  }
+  const hasLink = (record) => Boolean(record.contactId || record.companyId || record.opportunityId);
+  function relatedLink(activity) {
+    const [kind, id] = activity.contactId ? ['contact', activity.contactId] : activity.companyId ? ['company', activity.companyId] : ['opportunity', activity.opportunityId];
+    return detailLink('View related record', kind, id);
   }
   function detailsList(entries) {
     const dl = node('dl', undefined, 'detail-grid');
@@ -347,6 +364,7 @@
       for (const collection of [s.contacts, s.opportunities, s.tasks, s.activities]) {
         for (const item of collection) if (item[field] === record.id) item[field] = '';
       }
+      markUnlinked(s.activities);
     }, `${kind === 'contact' ? 'Contact' : 'Company'} deleted; related records were kept and unlinked.`);
     if (!storageAlert.hidden) return;
     location.hash = `#${list}`;
@@ -381,7 +399,7 @@
     for (const activity of recent) {
       const item = card(activity.type[0].toUpperCase() + activity.type.slice(1), activity.content);
       item.main.append(node('p', `${dateText(activity.date)} · ${linkedSummary(activity)}`, 'muted'));
-      item.article.append(detailLink('View related record', activity.contactId ? 'contact' : activity.companyId ? 'company' : 'opportunity', activity.contactId || activity.companyId || activity.opportunityId));
+      if (hasLink(activity)) item.article.append(relatedLink(activity));
       activityPanel.append(item.article);
     }
     col.append(taskPanel, activityPanel); content.append(col);
@@ -544,7 +562,7 @@
     const record = state.opportunities.find((x) => x.id === id);
     if (!record) { heading('Record not found'); content.append(empty('This pipeline record is no longer available.', '', link('Back to pipeline', '#pipeline', 'button'))); return; }
     const stage = stageFor(record.stageId);
-    const actions = actionButtons([button('Edit', () => { location.hash = escHash('opportunity-edit', id); }), button('Delete', () => { if (confirm(`Delete “${record.title}”? This cannot be undone.`)) update((s) => { s.opportunities = s.opportunities.filter((o) => o.id !== id); for (const list of [s.tasks, s.activities]) for (const item of list) if (item.opportunityId === id) item.opportunityId = ''; }, 'Pipeline record deleted.'); }), button('Back to pipeline', () => { location.hash = '#pipeline'; })]);
+    const actions = actionButtons([button('Edit', () => { location.hash = escHash('opportunity-edit', id); }), button('Delete', () => { if (confirm(`Delete “${record.title}”? This cannot be undone.`)) update((s) => { s.opportunities = s.opportunities.filter((o) => o.id !== id); for (const list of [s.tasks, s.activities]) for (const item of list) if (item.opportunityId === id) item.opportunityId = ''; markUnlinked(s.activities); }, 'Pipeline record deleted.'); }), button('Back to pipeline', () => { location.hash = '#pipeline'; })]);
     heading(record.title, `${record.type === 'lead' ? 'Lead' : 'Opportunity'} · ${stage?.name || 'Stage unavailable'}`, actions);
     const layout = node('div', undefined, 'details');
     const info = section('Details');
@@ -629,8 +647,8 @@
     for (const activity of activities) {
       const item = card(`${activity.type[0].toUpperCase()}${activity.type.slice(1)} · ${dateText(activity.date)}`, activity.content);
       item.main.append(node('p', linkedSummary(activity), 'muted'));
-      const target = activity.contactId ? ['contact', activity.contactId] : activity.companyId ? ['company', activity.companyId] : ['opportunity', activity.opportunityId];
-      item.article.append(detailLink('View related record', target[0], target[1])); activityPanel.append(item.article);
+      if (hasLink(activity)) item.article.append(relatedLink(activity));
+      activityPanel.append(item.article);
     }
     content.append(activityPanel);
   }

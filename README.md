@@ -16,7 +16,7 @@ Open <http://localhost:8080>. JavaScript and localStorage must be enabled. There
 
 Use the navigation to manage contacts and companies, link contacts to companies, and add leads or opportunities to pipeline stages. Records have detail pages with related activity and sales information. Use **Tasks & activity** to create follow-ups, complete tasks, and log calls, meetings, emails or notes. The dashboard summarizes open pipeline value, upcoming and overdue tasks, and recent activity. Reports summarize current records by stage and won/lost status; optional date filters apply inclusively to expected close dates (undated records appear only when no date filter is set). Opportunity values are displayed as USD; a blank value is treated as zero. Settings lets you configure stages and manage backups.
 
-Contact/company archive hides a record from active lists while retaining its links; use the Archived filter to restore it. Deleting a contact or company asks for confirmation and removes its links from other records without deleting those records. Opportunities left without a linked person/company remain visible and can be edited to add a link.
+Contact/company archive hides a record from active lists while retaining its links; use the Archived filter to restore it. Deleting a contact or company asks for confirmation and removes its links from other records without deleting those records. Opportunities left without a linked person/company remain visible and can be edited to add a link. Activities whose last link was deleted stay in the history as “Unlinked” and are marked as such (`unlinkedByDeletion`) in backups; imports reject any other activity without a link.
 
 ## Back up and restore
 
