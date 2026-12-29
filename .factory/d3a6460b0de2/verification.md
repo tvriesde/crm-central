@@ -1,60 +1,66 @@
 # Verification report
 
-**Status:** `fail`  
-**Source issue:** tvriesde/crm-central#1  
-**Tested revision:** `8697ea5` (working tree clean; no implementation files changed during this tester turn)  
-**Environment:** static Python HTTP server, browser checks at 1440px and 390px, synthetic records only.
+**Verdict:** `fail`  
+**Source:** tvriesde/crm-central#1; session d3a6460b0de2  
+**Tested revision:** `bc140efaefef0e5331b8b2cf4935f1deee449cc7` (implementation working tree clean).  
+**Environment:** Python static HTTP servers and real Playwright browser contexts; synthetic records; desktop and 390px mobile. The servers and browser were stopped after testing.
 
 ## Implementation snapshot
 
 | Path | SHA-256 |
 | --- | --- |
 | `index.html` | `44cf5f464bd078a0fef63ac93dfd93c139d3a8d5f7a2c318203dd6ab2840a4ce` |
-| `app.js` | `c592eb600256da9fd5ff7abc1d87f1e4a864f88d927038d385d9e182424c27e7` |
+| `app.js` | `6f2eeb3a7f30c45b0e809bd7cb9a7ff653fddcb04c8e72732ae2f2696dd0f19e` |
 | `styles.css` | `9c3eaae77da20e3b7e170a1d37eec27e8b4aee9db6283833911830abac041a4c` |
-| `README.md` | `8fd95a1040ccce3327ae89bca9c4c378182bf05e3fca8231c74533d0f5d8516f` |
 | `favicon.svg` | `0bdb6476d6792cf6ae94be780221470380a93753e89b0c641b210eff088cfda9` |
+| `README.md` | `2d9b67af462ab062d77b133e00f1825b2e89eed51a61ebb2a406d14e023d0ae2` |
 
-## Evidence by acceptance criterion
+## Previous finding retest
 
-| Criterion | Result | Observed evidence |
+In a fresh browser context, created a prior company, imported the specified version-1 backup with valid stages and a note dated 2026-12-29 whose three record links were empty. Validation rejected it before any replacement confirmation; the alert identified the missing link, storage was byte-for-byte unchanged, and the note was absent from Tasks & activity. The original AC8/AC15 finding is fixed. Separately, deleting the sole contact linked to a UI-created note retained it as Unlinked with no broken related-record link; its new export included `unlinkedByDeletion: true` and restored successfully.
+
+## Evidence by requirements.md criterion
+
+| Criterion | Result | Current browser/manual evidence |
 | --- | --- | --- |
-| AC1 | Pass | Served as a static site; HTML, CSS, JS and SVG favicon loaded from the same origin. No CDN or other app network dependency observed. `node --check app.js` passed. |
-| AC2 | Pass | Created company and contact with details, linked them, edited contact notes, archived/restored then deleted the company, and deleted the contact. Required-name and invalid-email errors appeared while retaining entered values. |
-| AC3 | Pass | Contact and company details showed their association, related opportunity/task/activity, and related-record links. |
-| AC4 | Pass | Contact search matched a record; company Archived filter and Recently added sort worked. Archive/delete confirmation copy was observed; company deletion removed links but preserved contact and pipeline/task records. |
-| AC5 | Pass | Created and edited an opportunity, set value/date/owner/notes and links, then relinked a record after contact deletion. A lead with an empty close date was also created. |
-| AC6 | Pass | Moved an opportunity to Won; pipeline and detail showed its status and $25,000 value, and dashboard/report totals reflected the stage. |
-| AC7 | Partial | Added a stage and removed a stage containing a record after prompt-based reassignment; record remained in the selected destination. Rename, reorder, and last-stage guard were not individually exercised. |
-| AC8 | Fail | A UI-created linked email activity appeared in history and related details. However, the importer accepted an activity with no contact, company or opportunity link; see finding below. The resulting activity has a broken `/#opportunity:` link. |
-| AC9 | Pass | Created a linked high-priority task, reloaded to verify its details, completed it, and created an overdue task. Work view grouped overdue/completed items and dashboard showed overdue count 1. |
-| AC10 | Pass | Dashboard showed open pipeline count/value and upcoming/overdue counts; moving an opportunity and completing a task updated the shown values. Recent activity was displayed. |
-| AC11 | Pass | Reversed date range produced “End date must be on or after start date.” An inclusive one-day range counted the record closing on that date; undated lead was excluded with a date filter and included when dates were cleared. Won/lost totals were visible. |
-| AC12 | Pass | Search/filter/sort in directories and pipeline returned the matching records; contact editing was saved and verified after reload. |
-| AC13 | Pass | Company/contact/opportunity/task data and links survived reload; contact edit also survived reload. |
-| AC14 | Pass | Export action downloaded a dated JSON backup and announced success. A valid versioned backup was confirmed and restored; restored state appeared in storage/UI. |
-| AC15 | Fail | Unsupported-version JSON was rejected; canceled import and a simulated quota failure left saved state unchanged. But the malformed unlinked-activity backup described below was accepted and replaced data. |
-| AC16 | Partial | Simulated `QuotaExceededError` on save showed a persistent error, “changes were not saved” status, retained form value and no persisted record. Unavailable-storage read/startup path was not separately exercised. |
-| AC17 | Pass | Clean isolated browser context started empty. README and Settings explain device-local storage, data-loss risk, no synchronization, backups and no authentication/encryption/sensitive-data protection. |
-| AC18 | Pass | At 390px document width equaled viewport; menu opened/closed and Escape returned focus. Keyboard Tab showed a 3px visible focus outline. Form labels and inline validation were observed. Screen-reader testing was not run. |
-| AC19 | Partial | Core persistence, pipeline/task/dashboard, search/edit, backup/restore, validation and write-error flows were manually exercised. No automated test suite was present/run; stage rename/reorder and inaccessible-storage read were not tested. |
+| AC1 | Pass | Static Python server delivered local HTML, CSS, JS and favicon only; Pipeline navigation worked with network set offline after load. `node --check app.js` passed. |
+| AC2 | Partial | Created company and contact; invalid email retained entered name and showed an inline error. Edited company notes, archived, filtered Archived, restored and reloaded. Deleted contact with confirmation. Did not repeat every field and both entity deletion paths in this retest. |
+| AC3 | Pass | Linked contact to company and opportunity; contact detail showed company, opportunity and note. |
+| AC4 | Partial | Company search, Archived filter, archive/restore and contact delete/unlink exercised. Did not independently repeat all sorting/filter combinations in this retest. |
+| AC5 | Partial | Created linked opportunity with value and date; it survived reload and remained after deleting the contact. Negative value/date and relinking not repeated. |
+| AC6 | Pass | Moved opportunity to Won; dashboard open count/value became 0 and report showed won 1 / $25,000. |
+| AC7 | Pass | Renamed Proposal to Offer, reordered it, added Temporary, guarded removal of last Lost stage, and removed a used Temporary stage by reassignment to Qualified; order and reassigned opportunity survived reload. |
+| AC8 | Pass | Created a linked note, observed it in related detail/history after reload, and retested invalid unlinked import and surviving deletion behavior as above. Other activity types were not individually repeated. |
+| AC9 | Partial | Created high-priority dated task linked to opportunity, reloaded, completed it and observed Completed; overdue and task editing were not repeated this turn. |
+| AC10 | Pass | Dashboard reflected stage and completion updates (0 open opportunities, 0 upcoming tasks) and showed recent activity. |
+| AC11 | Partial | Won totals and $25,000 shown; reversed dates showed an error and inclusive one-day range counted the matching record. Undated handling not repeated. |
+| AC12 | Partial | Company/contact search, archived filter and company editing worked; all view/sort combinations not repeated. |
+| AC13 | Partial | Company, linked contact, opportunity, task and note survived reload; stage configuration, reassignment, task completion and company edit/restore persisted. Browser restart persistence was not separately exercised. |
+| AC14 | Fail | Current export downloaded JSON with all created record types and restored, including a deletion-unlinked note with the new marker. A genuine version-1 export from the previous revision containing an activity unlinked by deletion was rejected; see finding 2. |
+| AC15 | Pass | The specified malformed backup was rejected without replacing the prior dataset. Canceling a valid replacement and a simulated quota failure during valid restore preserved stored bytes; a replacement warning was shown. |
+| AC16 | Fail | Simulated quota write failure showed an error, retained form input and no false success. Simulated startup read denial, however, allowed a subsequent save to overwrite existing data while claiming success; see finding 1. |
+| AC17 | Pass | Fresh context started empty. Settings and README disclose browser/device storage, clearing, no sync, regular backup and no authentication/encryption/sensitive-data protection. |
+| AC18 | Partial | At 390px document width matched viewport, menu opened, Escape closed it and returned focus with a solid outline. Native labels and inline validation observed. Full keyboard-only workflow, contrast measurements and screen-reader testing not repeated. |
+| AC19 | Fail | README manually inspected and covers startup, workflows, backup/restore and limitations. Core flows were manually exercised; startup read-error and prior-backup restore exposed failures below. No automated test suite was run. |
 
-## Findings
+## Unresolved findings
 
-### AC8 / AC15 — importer accepts activity without a required record link (medium)
+### 1. AC16 / AC19 — startup read failure permits destructive overwrite (high)
 
-**Steps:** In a clean isolated browser context, open Settings and choose a JSON backup with `version: 1`, empty companies/contacts/opportunities/tasks arrays, valid open/won/lost stages, and one activity `{ "id":"unlinked-activity-qa", "type":"note", "date":"2026-12-29", "content":"Unlinked activity validation QA", "contactId":"", "companyId":"", "opportunityId":"" }`. Confirm replacement, then open Tasks & activity.
+**Steps:** Create and save a company named `Existing synthetic`. In the same browser context, before reloading install `Storage.prototype.getItem = function () { throw new DOMException('Denied', 'SecurityError'); }` while leaving `setItem` functional. Reload. Observe the startup storage error, navigate to Companies, add and save `Replacement synthetic`. Inspect the `crm-central-data-v1` localStorage property directly.
 
-**Expected:** Reject the backup because a new activity must link to at least one relevant record, leave the prior dataset unchanged, and show a validation error.
+**Expected:** A failed load must prevent ordinary saves from publishing an empty replacement state; existing stored data remains untouched, and the app must not claim the new company was saved while the original data cannot be read.
 
-**Actual:** The app announced “Backup restored.” and replaced state. Activity history displayed the unlinked note with a “View related record” link to `/#opportunity:`, which leads to a missing record. This violates the activity-link rule and allows an invalid backup to replace existing data.
+**Actual:** Startup says no changes will be reported saved until storage is available, but Save announces `Company saved.` and replaces the previously stored dataset with a fresh dataset containing only `Replacement synthetic`, losing `Existing synthetic` and the prior stages. The read failure remains active. This also applies to a startup parse/validation failure followed by a successful write.
+
+### 2. AC14 — previous version-1 backups with retained activities cannot be restored (medium)
+
+**Steps:** Serve the previous implementation at revision `8697ea5` on a separate local static server. In a clean browser context create a company, log a note linked only to that company, delete the company with confirmation, and export a JSON backup. This real version-1 export contains the retained activity with all three links empty and no `unlinkedByDeletion` property. Open the current implementation's Settings in another context and select that exported file.
+
+**Expected:** A complete valid backup produced by the previous version should have a safe, explicit restoration or migration path, preserving its retained activity and other data.
+
+**Actual:** Import rejects the file with `An activity must link to a contact, company or pipeline record.` and offers no restoration path. The current app still labels both formats version 1. Prior legitimate deletion-unlinked activities are indistinguishable by shape from the malformed input in the original finding, so an automatic acceptance of all such files would reintroduce that finding; compatibility needs an explicit safe decision/path rather than silent acceptance.
 
 ## Checks not run
 
-- Individual checks for stage rename, reorder and last-stage-of-classification guard.
-- Browser storage read-denial/unavailable-on-startup simulation (write quota failure was tested).
-- Full screen-reader/assistive-technology review; all other listed accessibility checks were browser/manual.
-
-## Final verdict
-
-`fail` — the CRM's main workflows and failure handling worked in the observed checks, but AC8 and AC15 remain blocked by the reproducible invalid-activity import above. No implementation changes were made by the tester. The Python server and browser tabs started for verification were stopped/closed.
+No full automated suite or screen-reader review; no separate browser restart persistence test. Individual untested workflow variants are identified above. Desktop inspection was via the browser accessibility snapshot and DOM, not a formal visual or contrast audit. No implementation files were edited by the tester.
